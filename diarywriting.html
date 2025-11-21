@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My 2025 Diary</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* --- CSS VARIABLES & THEMES --- */
+        :root {
+            --bg-color: #2c3e50;
+            --book-cover: #5b3a29;
+            --page-bg: #fdfbf7;
+            --text-color: #2c2c2c;
+            --line-color: rgba(0, 0, 0, 0.05);
+            --accent-color: #6a4bd9;
+            --accent-glow: rgba(106, 75, 217, 0.3);
+            --toast-bg: #333;
+            --toast-text: #fff;
+            --font-hand: 'Patrick Hand', cursive;
+        }
+
+        body.night-mode {
+            --bg-color: #1a1a1a;
+            --page-bg: #2e2c29;
+            --text-color: #dcdcdc;
+            --line-color: rgba(255, 255, 255, 0.05);
+        }
+
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body {
+            margin: 0; padding: 0;
+            background: var(--bg-color);
+            font-family: var(--font-hand);
+            overflow: hidden;
+            height: 100vh;
+            transition: background 0.5s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- COVER SCREEN --- */
+        #cover-screen {
+            position: absolute; z-index: 100;
+            display: flex; flex-direction: column; align-items: center;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .book-cover-3d {
+            width: 300px; height: 420px;
+            background: var(--book-cover);
+            border-radius: 5px 15px 15px 5px;
+            box-shadow: inset 10px 0 20px rgba(0,0,0,0.5), 10px 10px 30px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: relative; color: #fff; text-align: center;
+            transition: background 0.3s;
+        }
+        
+        .book-cover-3d::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 20px;
+            background: linear-gradient(to right, rgba(255,255,255,0.2), transparent 40%, rgba(0,0,0,0.3));
+            border-radius: 5px 0 0 5px;
+        }
+
+        .cover-title { font-family: 'Shadows Into Light', cursive; font-size: 3rem; margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .year-selector {
+            background: transparent; border: none; color: white;
+            font-family: 'Patrick Hand', cursive; font-size: 2rem;
+            text-align: center; cursor: pointer; border-bottom: 2px solid transparent;
+        }
+        .year-selector:hover { border-bottom-color: white; }
+        
+        .color-picker { display: flex; gap: 10px; margin-top: 20px; }
+        .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; }
+        
+        .btn-open {
+            margin-top: 30px; padding: 10px 30px;
+            background: #fff; color: #333; border: none;
+            font-family: var(--font-hand); font-size: 1.2rem;
+            cursor: pointer; border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        .btn-open:hover { transform: scale(1.05); }
+
+        /* --- MAIN APP --- */
+        #app-container {
+            display: none; width: 100%; height: 100%;
+            perspective: 1500px;
+            flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .toolbar {
+            position: absolute; top: 0; left: 0; right: 0; padding: 15px;
+            display: flex; justify-content: space-between; align-items: center; z-index: 50;
+            pointer-events: none;
+        }
+        .toolbar > * { pointer-events: auto; }
+        
+        .tool-group { display: flex; gap: 10px; background: rgba(255,255,255,0.1); padding: 8px; border-radius: 12px; backdrop-filter: blur(5px); }
+        .icon-btn { background: none; border: none; color: white; cursor: pointer; opacity: 0.8; transition: 0.2s; }
+        .icon-btn:hover { opacity: 1; transform: scale(1.1); }
+        
+        .search-bar {
+            background: rgba(255,255,255,0.9); border: none; padding: 8px 15px;
+            border-radius: 20px; font-family: var(--font-hand); font-size: 1rem; width: 200px;
+            transition: width 0.3s;
+        }
+        .search-bar:focus { outline: none; width: 280px; }
+
+        /* --- BOOK SPREAD --- */
+        .book-spread {
+            position: relative; width: 900px; height: 600px;
+            transform-style: preserve-3d; display: flex;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transition: transform 0.5s ease;
+        }
+        
+        @media (max-width: 950px) {
+            .book-spread { width: 100%; height: 100vh; box-shadow: none; }
+            .page.right { display: none; }
+            .page.left { width: 100%; border-radius: 0; border-right: none; border-left: none; }
+        }
+
+        .page {
+            flex: 1; background: var(--page-bg); position: relative;
+            display: flex; flex-direction: column; padding: 40px 50px; overflow: hidden;
+            border-top: 2px solid #e0e0e0; border-bottom: 2px solid #e0e0e0;
+        }
+        .page::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(90deg, rgba(0,0,0,0.08), transparent 5%, transparent 95%, rgba(0,0,0,0.08));
+            pointer-events: none; z-index: 1;
+        }
+        .page.left { border-radius: 10px 0 0 10px; border-left: 10px solid var(--book-cover); transform-origin: right center; }
+        .page.right { border-radius: 0 10px 10px 0; border-right: 10px solid var(--book-cover); transform-origin: left center; }
+        
+        .page-header { 
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 10px; color: var(--accent-color); font-weight: bold; font-size: 1.2rem;
+            border-bottom: 2px solid var(--accent-glow); padding-bottom: 5px;
+        }
+        
+        .date-display {
+            font-family: 'Shadows Into Light', cursive;
+            font-size: 1.5rem;
+            color: var(--text-color);
+        }
+
+        .editor-area {
+            flex: 1; outline: none; line-height: 1.6; font-size: 18px;
+            color: var(--text-color);
+            background-image: linear-gradient(var(--line-color) 1px, transparent 1px);
+            background-size: 100% 2em;
+            overflow-y: hidden; white-space: pre-wrap;
+            position: relative; z-index: 2;
+        }
+        
+        .page-footer { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.9rem; color: #888; z-index: 2; }
+        .word-count { font-weight: bold; transition: color 0.3s; }
+        .word-count.danger { color: #e74c3c; animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        .page-number { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); opacity: 0.5; }
+        
+        .btn-home { color: var(--accent-color); text-decoration: none; cursor: pointer; }
+        
+        /* Bookmark */
+        .bookmark {
+            position: absolute; top: -10px; right: 30px; width: 20px; height: 60px;
+            background: #e74c3c; z-index: 10; cursor: pointer;
+            transition: transform 0.25s ease;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+        .bookmark::after {
+            content: ''; position: absolute; bottom: -10px; left: 0;
+            border-left: 10px solid #e74c3c; border-right: 10px solid #e74c3c;
+            border-bottom: 10px solid transparent;
+        }
+        .bookmark.active { transform: translateY(-5px); }
+        .bookmark:not(.active) { transform: translateY(-50px); opacity: 0.5; }
+
+        /* 3D FLIP */
+        .flipper { position: absolute; top: 0; width: 50%; height: 100%; transform-style: preserve-3d; z-index: 20; pointer-events: none; }
+        .flipper-content {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            background: var(--page-bg); padding: 40px 50px; border: 2px solid #e0e0e0;
+            display: flex; flex-direction: column;
+        }
+        .flipper-front { transform: rotateY(0deg); border-radius: 0 10px 10px 0; border-left: 1px solid #ccc; }
+        .flipper-back { transform: rotateY(180deg); border-radius: 10px 0 0 10px; border-right: 1px solid #ccc; }
+        
+        .flip-next { animation: flipNext 0.6s cubic-bezier(.2,.8,.2,1) forwards; left: 50%; transform-origin: left center; }
+        .flip-prev { animation: flipPrev 0.6s cubic-bezier(.2,.8,.2,1) forwards; left: 0; transform-origin: right center; }
+        
+        @keyframes flipNext { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(-180deg); } }
+        @keyframes flipPrev { 0% { transform: rotateY(180deg); } 100% { transform: rotateY(0deg); } }
+
+        /* UI ELEMENTS */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: var(--toast-bg); color: var(--toast-text); padding: 10px 20px; border-radius: 20px;
+            opacity: 0; transition: 0.3s; pointer-events: none; z-index: 200;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.error { background: #c0392b; }
+
+        .back-toggle {
+            position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+            display: flex; align-items: center; gap: 8px;
+            background: linear-gradient(135deg, #a020f0, #c56bff);
+            color: white; padding: 14px 18px; border-radius: 40px;
+            box-shadow: 0 6px 18px rgba(160, 32, 240, 0.35); text-decoration: none;
+            font-family: sans-serif; font-weight: 600; font-size: 14px;
+            transition: 0.25s ease;
+        }
+        .back-toggle:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(160, 32, 240, 0.45); }
+
+        /* Search Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 300; }
+        .modal { background: var(--page-bg); color: var(--text-color); padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; }
+        .search-results { max-height: 300px; overflow-y: auto; margin-top: 10px; }
+        .search-item { padding: 10px; border-bottom: 1px solid var(--line-color); cursor: pointer; }
+        .search-item:hover { background: rgba(0,0,0,0.05); }
+
+        /* Thumbnails */
+        .thumbnails-panel {
+            position: absolute; left: 0; top: 60px; bottom: 0; width: 0;
+            background: rgba(0,0,0,0.8); overflow-y: auto; transition: 0.3s; z-index: 60; backdrop-filter: blur(10px);
+        }
+        .thumbnails-panel.open { width: 220px; }
+        .thumb-grid { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+        .thumb-item {
+            background: #fff; height: 80px; border-radius: 5px; padding: 5px;
+            font-size: 0.7rem; overflow: hidden; cursor: pointer; color: #333; opacity: 0.7;
+        }
+        .thumb-item:hover { opacity: 1; transform: scale(1.02); }
+        .thumb-item.active { border: 3px solid var(--accent-color); opacity: 1; }
+
+    </style>
+</head>
+<body>
+
+    <div id="cover-screen">
+        <div class="book-cover-3d" id="book-cover-el">
+            <h1 class="cover-title">My Diary</h1>
+            <input type="number" id="year-select" class="year-selector" value="2025" min="1900" max="2100">
+            <div class="color-picker">
+                <div class="swatch" style="background: #5b3a29;" data-color="#5b3a29"></div>
+                <div class="swatch" style="background: #2c3e50;" data-color="#2c3e50"></div>
+                <div class="swatch" style="background: #6a4bd9;" data-color="#6a4bd9"></div>
+                <div class="swatch" style="background: #c0392b;" data-color="#c0392b"></div>
+            </div>
+        </div>
+        <button class="btn-open" id="btn-open-book">Open Book</button>
+    </div>
+
+    <div id="app-container">
+        <div class="toolbar">
+            <div class="tool-group">
+                <button class="icon-btn" id="btn-thumbs" title="All Pages"><i data-lucide="grid"></i></button>
+                <button class="icon-btn" id="btn-night" title="Toggle Theme"><i data-lucide="moon"></i></button>
+            </div>
+            <input type="text" class="search-bar" id="search-input" placeholder="Search entries...">
+            <div class="tool-group">
+                <button class="icon-btn" id="btn-export" title="Download Backup"><i data-lucide="download"></i></button>
+            </div>
+        </div>
+
+        <div class="thumbnails-panel" id="thumbnails-panel">
+            <div class="thumb-grid" id="thumb-grid"></div>
+        </div>
+
+        <div class="book-spread" id="book-spread">
+            <div class="page left" id="page-left" onclick="handleEdgeClick(event, 'prev')">
+                <div class="page-header">
+                    <span class="date-display" id="date-left">Jan 01</span>
+                </div>
+                <div class="editor-area" id="editor-left" contenteditable="true" spellcheck="false" data-side="left"></div>
+                <div class="page-footer">
+                    <span class="word-count" id="wc-left">0 / 1000</span>
+                    <button class="icon-btn" style="color:#888" onclick="clearPage('left')" title="Clear Page"><i data-lucide="trash-2" size="16"></i></button>
+                </div>
+                <span class="page-number" id="pn-left">1</span>
+            </div>
+
+            <div class="page right" id="page-right" onclick="handleEdgeClick(event, 'next')">
+                <div class="bookmark" id="bookmark-ribbon" onclick="handleBookmarkClick(event)"></div>
+                <div class="page-header">
+                    <span class="date-display" id="date-right">Jan 02</span>
+                </div>
+                <div class="editor-area" id="editor-right" contenteditable="true" spellcheck="false" data-side="right"></div>
+                <div class="page-footer">
+                    <span class="word-count" id="wc-right">0 / 1000</span>
+                    <a class="btn-home" id="btn-close-book">Back to Cover</a>
+                </div>
+                <span class="page-number" id="pn-right">2</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Saved ✓</div>
+
+    <div class="modal-overlay" id="modal-search">
+        <div class="modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3>Search Results</h3>
+                <button class="icon-btn" onclick="document.getElementById('modal-search').style.display='none'" style="color:var(--text-color)"><i data-lucide="x"></i></button>
+            </div>
+            <div class="search-results" id="search-results-list"></div>
+        </div>
+    </div>
+
+    <a href="homepage.html" class="back-toggle">
+        <i class="fa-solid fa-chevron-left"></i>
+        <span>Home</span>
+    </a>
+
+    <script>
+        // --- CONFIGURATION ---
+        const MAX_WORDS = 1000;
+        const TOTAL_PAGES = 366; // Changed to 366 to cover full year including leap years
+        const DB_KEY = 'diary_fixed_v1';
+
+        let state = {
+            year: 2025,
+            currentSpread: 0, // Spread 0 = Page 1 & 2
+            theme: 'light',
+            coverColor: '#5b3a29',
+            bookmarkPage: 1,
+            data: {} 
+        };
+
+        // DOM Elements
+        const appContainer = document.getElementById('app-container');
+        const coverScreen = document.getElementById('cover-screen');
+        const bookCoverEl = document.getElementById('book-cover-el');
+        const spread = document.getElementById('book-spread');
+
+        // --- DATE LOGIC (FIXED) ---
+        // Helpers to generate consistent dates based on Page 1 = Jan 1
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        function getDateInfo(year, pageNum) {
+            // Construct date manually to avoid Timezone/UTC off-by-one errors
+            const d = new Date(year, 0, 1); // Jan 1
+            d.setDate(pageNum); // Add days (JS handles month rollover automatically)
+            
+            const dayName = days[d.getDay()];
+            const monthName = months[d.getMonth()];
+            const dateNum = d.getDate();
+            const fullDateString = `${dayName}, ${monthName} ${dateNum}`;
+            
+            return {
+                display: fullDateString,
+                iso: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+            };
+        }
+
+        // --- STORAGE & INIT ---
+        function loadData() {
+            const raw = localStorage.getItem(DB_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                state = { ...state, ...parsed.settings };
+                state.data = parsed.books || {};
+            }
+            setTheme(state.theme);
+            bookCoverEl.style.backgroundColor = state.coverColor;
+            document.getElementById('year-select').value = state.year;
+        }
+
+        function saveData() {
+            const payload = {
+                settings: {
+                    year: state.year,
+                    currentSpread: state.currentSpread,
+                    theme: state.theme,
+                    coverColor: state.coverColor,
+                    bookmarkPage: state.bookmarkPage
+                },
+                books: state.data
+            };
+            localStorage.setItem(DB_KEY, JSON.stringify(payload));
+        }
+
+        lucide.createIcons();
+        loadData();
+
+        // --- EVENT LISTENERS: SETUP ---
+        document.querySelectorAll('.swatch').forEach(swatch => {
+            swatch.addEventListener('click', (e) => {
+                state.coverColor = e.target.dataset.color;
+                bookCoverEl.style.backgroundColor = state.coverColor;
+                document.documentElement.style.setProperty('--book-cover', state.coverColor);
+                saveData();
+            });
+        });
+
+        document.getElementById('year-select').addEventListener('change', (e) => {
+            state.year = parseInt(e.target.value);
+            saveData();
+        });
+
+        document.getElementById('btn-open-book').addEventListener('click', () => {
+            coverScreen.style.opacity = '0';
+            coverScreen.style.pointerEvents = 'none';
+            setTimeout(() => {
+                appContainer.style.display = 'flex';
+                document.documentElement.style.setProperty('--book-cover', state.coverColor);
+                goToPage(state.bookmarkPage);
+            }, 500);
+        });
+
+        document.getElementById('btn-close-book').addEventListener('click', () => {
+            appContainer.style.display = 'none';
+            coverScreen.style.opacity = '1';
+            coverScreen.style.pointerEvents = 'auto';
+        });
+
+        document.getElementById('btn-night').addEventListener('click', () => {
+            setTheme(state.theme === 'light' ? 'night' : 'light');
+        });
+
+        function setTheme(mode) {
+            state.theme = mode;
+            if (mode === 'night') document.body.classList.add('night-mode');
+            else document.body.classList.remove('night-mode');
+            saveData();
+        }
+
+        // --- RENDERING & PAGINATION ---
+        function getPageContent(pageNum) {
+            if (!state.data[state.year]) state.data[state.year] = {};
+            return state.data[state.year][pageNum] || '';
+        }
+
+        function setPageContent(pageNum, text) {
+            if (!state.data[state.year]) state.data[state.year] = {};
+            state.data[state.year][pageNum] = text;
+        }
+
+        function renderSpread() {
+            const leftNum = (state.currentSpread * 2) + 1;
+            const rightNum = leftNum + 1;
+
+            // Render Left
+            updatePageUI('left', leftNum);
+            // Render Right
+            updatePageUI('right', rightNum);
+
+            // Bookmark
+            const bm = document.getElementById('bookmark-ribbon');
+            if (state.bookmarkPage === leftNum || state.bookmarkPage === rightNum) bm.classList.add('active');
+            else bm.classList.remove('active');
+        }
+
+        function updatePageUI(side, pageNum) {
+            const editor = document.getElementById(`editor-${side}`);
+            const dateLabel = document.getElementById(`date-${side}`);
+            const pnLabel = document.getElementById(`pn-${side}`);
+            const wcLabel = document.getElementById(`wc-${side}`);
+            
+            // Set Page Metadata
+            editor.dataset.pageNum = pageNum;
+            pnLabel.innerText = pageNum;
+            
+            // Set Date (Read only, calculated strictly)
+            if (pageNum > TOTAL_PAGES) {
+                // End of year handling
+                dateLabel.innerText = "---";
+                editor.contentEditable = "false";
+                editor.innerHTML = "<div style='text-align:center; margin-top:50%'>End of Year</div>";
+                wcLabel.innerText = "";
+            } else {
+                const dateInfo = getDateInfo(state.year, pageNum);
+                dateLabel.innerText = dateInfo.display;
+                editor.contentEditable = "true";
+                
+                // Load Text
+                const content = getPageContent(pageNum);
+                // Only update innerHTML if different to avoid cursor jump on redraw
+                if (editor.innerHTML !== content) {
+                    editor.innerHTML = content;
+                }
+                checkWordCount(editor, wcLabel);
+            }
+        }
+
+        function goToPage(pageNum) {
+            state.currentSpread = Math.floor((pageNum - 1) / 2);
+            if(state.currentSpread < 0) state.currentSpread = 0;
+            if(state.currentSpread > TOTAL_PAGES/2) state.currentSpread = Math.floor(TOTAL_PAGES/2);
+            renderSpread();
+            saveData();
+        }
+
+        // --- WORD COUNT ENFORCEMENT ---
+        
+        function countWords(text) {
+            return text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
+        }
+
+        function checkWordCount(editor, label) {
+            const text = editor.innerText;
+            const count = countWords(text);
+            label.innerText = `${count} / ${MAX_WORDS}`;
+            
+            if (count >= MAX_WORDS) {
+                label.classList.add('danger');
+                return false; // Limit reached
+            } else {
+                label.classList.remove('danger');
+                return true; // OK
+            }
+        }
+
+        // Apply Logic to Editors
+        ['editor-left', 'editor-right'].forEach(id => {
+            const editor = document.getElementById(id);
+            const wcLabel = document.getElementById(id === 'editor-left' ? 'wc-left' : 'wc-right');
+
+            // 1. Block typing if limit reached
+            editor.addEventListener('keydown', (e) => {
+                const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+                const count = countWords(editor.innerText);
+                
+                // If limit reached and key is NOT a navigation/delete key
+                if (count >= MAX_WORDS && !allowed.includes(e.key) && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    wcLabel.classList.add('danger');
+                    showToast('Word limit reached!', true);
+                }
+            });
+
+            // 2. Handle Paste (Truncate)
+            editor.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const text = (e.clipboardData || window.clipboardData).getData('text');
+                const currentText = editor.innerText;
+                const currentCount = countWords(currentText);
+                const remaining = MAX_WORDS - currentCount;
+
+                if (remaining <= 0) {
+                    showToast('Word limit reached!', true);
+                    return;
+                }
+
+                // Rough approximation of words to paste
+                const wordsToPaste = text.trim().split(/\s+/).slice(0, remaining).join(' ');
+                document.execCommand('insertText', false, wordsToPaste);
+                checkWordCount(editor, wcLabel);
+            });
+
+            // 3. Autosave on Input
+            let saveTimeout;
+            editor.addEventListener('input', () => {
+                checkWordCount(editor, wcLabel);
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    setPageContent(editor.dataset.pageNum, editor.innerHTML);
+                    saveData();
+                    showToast('Saved');
+                }, 800);
+            });
+        });
+
+        // --- PAGE FLIPPING ANIMATION ---
+        let isAnimating = false;
+        function animateTurn(direction) {
+            if (isAnimating) return;
+            const isNext = direction === 'next';
+            
+            // Boundary Checks
+            if (isNext && (state.currentSpread * 2) + 2 >= TOTAL_PAGES) return;
+            if (!isNext && state.currentSpread <= 0) return;
+
+            isAnimating = true;
+            
+            // Snapshot current spread for animation
+            const currentLeftNum = (state.currentSpread * 2) + 1;
+            const currentRightNum = currentLeftNum + 1;
+            
+            // Calculate Next Spread
+            let nextSpread = isNext ? state.currentSpread + 1 : state.currentSpread - 1;
+            const nextLeftNum = (nextSpread * 2) + 1;
+            const nextRightNum = nextLeftNum + 1;
+
+            // Create Flipper
+            const flipper = document.createElement('div');
+            flipper.className = `flipper ${isNext ? 'flip-next' : 'flip-prev'}`;
+            
+            // Prepare content for flipper (simplified for performance)
+            const frontContent = isNext 
+                ? document.getElementById('editor-right').innerHTML 
+                : document.getElementById('editor-left').innerHTML;
+                
+            const backContent = isNext
+                ? getPageContent(nextLeftNum)
+                : getPageContent(nextRightNum); // Actually previous right
+
+            flipper.innerHTML = `
+                <div class="flipper-content flipper-front">
+                    <div class="editor-area">${frontContent}</div>
+                </div>
+                <div class="flipper-content flipper-back">
+                    <div class="editor-area">${backContent}</div>
+                </div>
+            `;
+            
+            spread.appendChild(flipper);
+
+            // Delay state update to middle of animation
+            setTimeout(() => {
+                state.currentSpread = nextSpread;
+                renderSpread();
+            }, 300);
+
+            // Cleanup
+            setTimeout(() => {
+                flipper.remove();
+                isAnimating = false;
+                saveData();
+            }, 600);
+        }
+
+        // --- FIXED: SMART EDGE CLICKING ---
+        function handleEdgeClick(e, dir) {
+            // 1. Ignore clicks on buttons, bookmarks, or inputs
+            if (e.target.closest('button') || e.target.closest('.bookmark') || e.target.closest('input')) return;
+
+            // 2. Don't flip if on mobile (we use swipe for that)
+            if (window.innerWidth < 950) return;
+
+            // 3. Calculate where the click happened
+            const pageEl = e.currentTarget; // The .page element
+            const rect = pageEl.getBoundingClientRect();
+            const clickX = e.clientX - rect.left; // X coordinate inside the page
+            const width = rect.width;
+            
+            // Define the "Flip Zone" size (e.g., outer 15% of the page)
+            const edgeThreshold = width * 0.15; 
+
+            // 4. Logic: Flip only if on edge, otherwise Focus
+            if (dir === 'prev') {
+                // On Left Page: Click must be on the far LEFT edge to flip
+                if (clickX < edgeThreshold) {
+                    animateTurn('prev');
+                } else {
+                    // User clicked the center/right of the left page -> Focus Editor
+                    document.getElementById('editor-left').focus();
+                }
+            } else if (dir === 'next') {
+                // On Right Page: Click must be on the far RIGHT edge to flip
+                if (clickX > (width - edgeThreshold)) {
+                    animateTurn('next');
+                } else {
+                    // User clicked the center/left of the right page -> Focus Editor
+                    document.getElementById('editor-right').focus();
+                }
+            }
+        }
+
+        // Keyboard & Touch
+        document.addEventListener('keydown', (e) => {
+            if (appContainer.style.display === 'none') return;
+            if (document.activeElement.id === 'search-input') return;
+            if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowRight') animateTurn('next');
+            if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowLeft') animateTurn('prev');
+        });
+
+        let touchStartX = 0;
+        spread.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX);
+        spread.addEventListener('touchend', e => {
+            const touchEndX = e.changedTouches[0].screenX;
+            if (touchStartX - touchEndX > 50) animateTurn('next');
+            if (touchEndX - touchStartX > 50) animateTurn('prev');
+        });
+
+        // --- UTILS ---
+        function clearPage(side) {
+            const editor = document.getElementById(`editor-${side}`);
+            if(confirm('Are you sure you want to clear this page?')) {
+                editor.innerHTML = '';
+                editor.dispatchEvent(new Event('input'));
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg + (isError ? '' : ' ✓');
+            toast.className = isError ? 'toast show error' : 'toast show';
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function handleBookmarkClick(e) {
+            e.stopPropagation();
+            const currentPage = (state.currentSpread * 2) + 1; 
+            state.bookmarkPage = (state.bookmarkPage === currentPage) ? 1 : currentPage;
+            renderSpread();
+            saveData();
+        }
+
+        // --- SEARCH ---
+        document.getElementById('search-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const query = e.target.value.toLowerCase();
+                if (!query) return;
+                const results = [];
+                const yearData = state.data[state.year] || {};
+                
+                Object.keys(yearData).forEach(pageNum => {
+                    const text = yearData[pageNum];
+                    if (text.toLowerCase().includes(query)) {
+                        const dateInfo = getDateInfo(state.year, parseInt(pageNum));
+                        results.push({ 
+                            page: pageNum, 
+                            date: dateInfo.display,
+                            snippet: text.substring(0, 60) + '...' 
+                        });
+                    }
+                });
+                
+                const list = document.getElementById('search-results-list');
+                list.innerHTML = '';
+                if (results.length === 0) list.innerHTML = '<div style="padding:10px;color:#888">No matches found.</div>';
+                
+                results.forEach(r => {
+                    const item = document.createElement('div');
+                    item.className = 'search-item';
+                    item.innerHTML = `<strong>${r.date}</strong><br><small>${r.snippet}</small>`;
+                    item.onclick = () => {
+                        goToPage(parseInt(r.page));
+                        document.getElementById('modal-search').style.display = 'none';
+                    };
+                    list.appendChild(item);
+                });
+                document.getElementById('modal-search').style.display = 'block';
+            }
+        });
+
+        // --- THUMBNAILS ---
+        document.getElementById('btn-thumbs').addEventListener('click', () => {
+            const panel = document.getElementById('thumbnails-panel');
+            if (panel.classList.contains('open')) {
+                panel.classList.remove('open');
+            } else {
+                const grid = document.getElementById('thumb-grid');
+                grid.innerHTML = '';
+                for(let i=1; i<=TOTAL_PAGES; i++) {
+                    const hasContent = state.data[state.year] && state.data[state.year][i];
+                    const item = document.createElement('div');
+                    item.className = `thumb-item ${hasContent ? '' : 'empty'}`;
+                    if (Math.floor((i-1)/2) === state.currentSpread) item.classList.add('active');
+                    
+                    const dateInfo = getDateInfo(state.year, i);
+                    item.innerHTML = `<strong>${i}</strong> ${dateInfo.iso.substring(5)}`;
+                    if (hasContent) item.style.background = '#e8f8f5';
+                    
+                    item.onclick = () => {
+                        goToPage(i);
+                        panel.classList.remove('open');
+                    }
+                    grid.appendChild(item);
+                }
+                panel.classList.add('open');
+            }
+        });
+
+        // Export
+        document.getElementById('btn-export').addEventListener('click', () => {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const a = document.createElement('a');
+            a.href = dataStr;
+            a.download = "diary_backup.json";
+            a.click();
+        });
+        
+
+    </script>
+</body>
+</html>

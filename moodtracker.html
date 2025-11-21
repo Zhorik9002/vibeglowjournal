@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mood Tracker — VibeGlow Journal</title>
+  <link rel="icon" href="favicon.jpg" type="image/png">
+  <style>
+    /* ==========================
+       Variables & Reset
+       ========================== */
+    :root{
+  --bg-accent: rgba(20,28,50,0.55); /* deeper blue-purple vibe */
+  --glass-light: rgba(255,255,255,0.18); /* more visible glass */
+  --glass-light-strong: rgba(255,255,255,0.25);
+  --glass-dark: rgba(15,20,35,0.45); /* richer dark glass */
+  --glass-border: rgba(255,255,255,0.12);
+  --text: rgba(255,255,255,0.95);
+  --muted: rgba(200,200,220,0.7);
+  --radius: 16px;
+  --shadow-soft: 0 8px 35px rgba(30,35,60,0.45);
+  --glass-blur: 14px;
+  --glass-sheen: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02));
+  
+  /* colorful accents for moods and highlights */
+  --accent: #ff6ec7; /* hot pink */
+  --accent-secondary: #6ec1ff; /* light blue */
+  --accent-tertiary: #ffde6e; /* golden yellow */
+}
+
+[data-theme="light"]{
+  --bg-accent: rgba(245,245,255,0.55);
+  --glass-light: rgba(255,255,255,0.72);
+  --glass-light-strong: rgba(255,255,255,0.9);
+  --glass-dark: rgba(240,240,250,0.45);
+  --glass-border: rgba(0,0,0,0.08);
+  --text: rgba(30,30,35,0.95);
+  --muted: rgba(90,90,110,0.7);
+  --shadow-soft: 0 10px 35px rgba(20,20,30,0.1);
+
+  /* colorful accents in light mode */
+  --accent: #ff6ec7;
+  --accent-secondary: #6ec1ff;
+  --accent-tertiary: #ffd166;
+}
+
+
+    * { box-sizing: border-box; }
+
+html, body {
+    height: 100%;
+    margin: 0;
+    font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+body {
+    color: var(--text);
+    background: #06070a;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+    /* ==========================
+       Background (cover + overlay)
+       ========================== */
+   .bg-wrap{
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  display: block;
+  overflow: hidden;
+
+  /* use your own image here */
+  background-image: url('forrealbackgroundforpls.jpg'); 
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+    .bg-overlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,10,14,0.38),rgba(6,8,12,0.62));z-index:-1}
+
+    /* ============
+       App Shell
+       ============ */
+    .app{
+      min-height:100%;display:flex;align-items:center;justify-content:center;padding:48px;
+    }
+    .container {
+  width: 1100px;
+  max-width: calc(100% - 48px);
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 28px;
+  align-items: start;
+
+  /* push the content lower */
+  margin-top: 80px;
+}
+
+    /* ============
+       Header (top-left logo/text + top-right toggle)
+       ============ */
+    .header{position:absolute;top:22px;display:flex;gap:12px;align-items:center;z-index:10}
+    .brand{font-weight:700;font-size:14px;letter-spacing:0.6px;color:var(--muted);font-family: Georgia, 'Times New Roman', Times, serif;}
+
+    /* iOS-style toggle */
+    .toggle{
+      --w:64px;--h:36px;position:relative;width:var(--w);height:var(--h);border-radius:999px;display:inline-flex;align-items:center;padding:4px;cursor:pointer;
+      background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));border:1px solid var(--glass-border);backdrop-filter: blur(8px) saturate(120%);box-shadow:var(--shadow-soft);
+      transition:all .35s cubic-bezier(.2,.9,.2,1);
+    }
+    .toggle .dot{width:28px;height:28px;border-radius:50%;background:var(--glass-light-strong);box-shadow:0 6px 20px rgba(0,0,0,0.25);transform:translateX(0);transition:transform .32s cubic-bezier(.2,.9,.2,1);display:flex;align-items:center;justify-content:center;font-size:14px}
+    .toggle[data-mode="dark"]{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));}
+    .toggle[data-mode="dark"] .dot{transform:translateX(28px);background:var(--glass-dark)}
+
+    /* ============
+       Glass Card styles
+       ============ */
+    .card{
+      border-radius:var(--radius);padding:18px;background:var(--glass-light);border:1px solid var(--glass-border);box-shadow:var(--shadow-soft);backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+    }
+    .card-dark{background:var(--glass-dark)}
+
+    /* ============
+       Calendar Column
+       ============ */
+    .left{
+      display:flex;flex-direction:column;gap:18px;
+    }
+    .calendar-wrap{
+      padding:22px;border-radius:20px;position:relative;overflow:visible;
+      transition:transform .35s cubic-bezier(.2,.9,.2,1);
+    }
+    .calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .month-title{font-weight:700;font-size:18px}
+    .navs{display:flex;gap:10px;align-items:center}
+    .btn{background:transparent;border:none;padding:8px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+    .btn:hover{transform:translateY(-3px)}
+    .btn:active{transform:scale(.98)}
+    .icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+
+    /* calendar grid */
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .weekday{font-size:12px;color:var(--muted);text-align:center}
+
+    .date-cell{min-height:68px;border-radius:12px;display:flex;align-items:flex-start;justify-content:flex-start;padding:8px;position:relative;transition:all .28s cubic-bezier(.2,.9,.2,1);cursor:pointer}
+    .date-cell .num{font-size:13px;color:var(--muted);z-index:2}
+    .date-cell.empty{opacity:0.04;pointer-events:none}
+    .date-cell:hover{transform:translateY(-6px)}
+
+    /* selected highlight */
+    .date-cell.selected{outline:2px solid rgba(255,255,255,0.06);}
+
+    /* emoji bubble */
+    .emoji-bubble{position:absolute;inset:8px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;pointer-events:none}
+
+    /* glow for moods */
+    .glow{box-shadow:0 8px 28px var(--gcolor, rgba(255,255,255,0.15));border:1px solid rgba(255,255,255,0.06)}
+
+    /* mood selector */
+    .mood-panel{display:flex;gap:12px;align-items:center;justify-content:flex-start;padding:12px;border-radius:14px}
+    .mood-btn{width:56px;height:56px;border-radius:999px;display:grid;place-items:center;font-size:20px;cursor:pointer;border:1px solid var(--glass-border);backdrop-filter: blur(8px) saturate(120%);transition:transform .18s ease, box-shadow .18s ease}
+    .mood-btn:hover{transform:translateY(-6px)}
+    .mood-btn:active{transform:scale(.94)}
+    .mood-btn.active{transform:scale(1.05);box-shadow:0 10px 30px var(--gcolor)}
+
+    /* stats panel */
+    .right{position:relative}
+    .stats{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px}
+    .stat-header{display:flex;align-items:center;justify-content:space-between}
+    .tabs{display:flex;gap:8px}
+    .tab{padding:8px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+    .tab.active{box-shadow:inset 0 -2px 0 rgba(255,255,255,0.06);}
+
+    .stat-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+    .stat-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .stat-label{display:flex;gap:10px;align-items:center}
+    .swatch{width:12px;height:12px;border-radius:3px}
+    .progress{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,0.06);overflow:hidden;margin-right:12px}
+    .progress > i{display:block;height:100%;width:0%;border-radius:8px}
+
+    /* footer actions */
+    .actions{display:flex;gap:10px;align-items:center}
+    .primary{padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,var(--accent),#ffd688);border:none;color:#08101a;font-weight:700;cursor:pointer}
+    .ghost{padding:10px 12px;border-radius:12px;border:1px solid var(--glass-border);background:transparent;color:var(--muted);cursor:pointer}
+
+    /* small helpers */
+    .muted{color:var(--muted);font-size:13px}
+
+    /* animations */
+    .fade-in{animation:fadeIn .6s cubic-bezier(.2,.9,.2,1) both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+    /* responsive */
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr;}
+      .right{order:2}
+    }
+
+    .back-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    background: linear-gradient(135deg, #a020f0, #c56bff);
+    color: white;
+    padding: 14px 18px;
+    border-radius: 40px;
+
+    box-shadow: 0 6px 18px rgba(160, 32, 240, 0.35);
+    text-decoration: none;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px); /* iOS support */
+
+    transition: 0.25s ease;
+    z-index: 9999;
+}
+
+.back-toggle i {
+    font-size: 16px;
+}
+
+.back-toggle:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(160, 32, 240, 0.45);
+    background: linear-gradient(135deg, #b22fff, #d68aff);
+}
+    
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="bg-wrap"></div>
+  <div class="bg-overlay"></div>
+
+  <!-- Header wrapper -->
+<div class="header" style="position:absolute; top:22px; left:28px; right:28px; display:flex; align-items:center; justify-content:space-between; z-index:10;">
+
+  <!-- Logo + Brand on left -->
+  <div style="display:flex; align-items:center; gap:12px; margin-left:4px;">
+    <div class="logo" style="
+      width:40px; 
+      height:40px; 
+      border-radius:50%; 
+      overflow:hidden; 
+      border:2px solid rgba(255,255,255,0.3); 
+      background:rgba(255,255,255,0.05); 
+      backdrop-filter:blur(6px);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    ">
+      <img src="favicon.jpg" alt="Logo" style="width:100%; height:100%; object-fit:cover;">
+    </div>
+    <div class="brand">VibeGlow Journal — Mood Tracker</div>
+  </div>
+
+  <!-- Light/Dark toggle on right -->
+  <div id="themeToggle" class="toggle" title="Toggle light / dark" data-mode="dark" aria-label="Theme Toggle" style="margin-right:4px;">
+    <div class="dot">🌙</div>
+  </div>
+
+</div>
+
+
+
+  <main class="app">
+    <div class="container">
+      <!-- LEFT: Calendar + Mood Selector -->
+      <div class="left">
+        <div id="calendarCard" class="card calendar-wrap card-dark fade-in">
+          <div class="calendar-head">
+            <div class="month-title" id="monthTitle">November 2025</div>
+            <div class="navs">
+              <button id="prevMonth" class="btn icon" title="Previous month">◀</button>
+              <button id="nextMonth" class="btn icon" title="Next month">▶</button>
+              <button id="resetToday" class="btn icon" title="Reset to today">⤺</button>
+            </div>
+          </div>
+
+          <div class="weekday-row" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px;">
+            <div class="weekday">Sun</div>
+            <div class="weekday">Mon</div>
+            <div class="weekday">Tue</div>
+            <div class="weekday">Wed</div>
+            <div class="weekday">Thu</div>
+            <div class="weekday">Fri</div>
+            <div class="weekday">Sat</div>
+          </div>
+
+          <div id="calendarGrid" class="calendar-grid"></div>
+        </div>
+
+        <!-- Mood Panel -->
+        <div class="card mood-panel card-dark fade-in" style="align-items:center">
+          <div class="muted">Pick a date → choose mood</div>
+          <div style="flex:1"></div>
+          <div id="moodButtons" style="display:flex;gap:10px"></div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: Stats -->
+      <div class="right">
+        <div class="card stats card-dark fade-in">
+          <div class="stat-header">
+            <div><strong>Weekly & Monthly Stats</strong><div class="muted" style="font-size:12px">Overview of moods (animated)</div></div>
+            <div class="tabs">
+              <div id="tabWeekly" class="tab active">Weekly</div>
+              <div id="tabMonthly" class="tab">Monthly</div>
+            </div>
+          </div>
+
+          <div id="statsList" class="stat-list"></div>
+
+          <div style="height:12px"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+            <div class="muted">Top mood this period</div>
+            <div id="topMood" style="font-weight:800;font-size:18px">—</div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:12px;align-items:center;justify-content:flex-end">
+            <button id="exportBtn" class="ghost">Export (JSON)</button>
+            <button id="clearBtn" class="ghost">Clear Data</button>
+          </div>
+        </div>
+      </div>
+      <a href="homepage.html" class="back-toggle">
+    <i class="fa-solid fa-chevron-left"></i>
+    <span>Home</span>
+</a>
+
+    </div>
+  </main>
+
+  <script>
+    /********************************************
+     * Mood Tracker — Full functionality
+     * Single-file: HTML + CSS + JS
+     ********************************************/
+
+    // ---------- Data & Config ----------
+    const EMOJIS = [
+      {key:'happy', emoji:'😊'},
+      {key:'sad', emoji:'😢'},
+      {key:'angry', emoji:'😠'},
+      {key:'calm', emoji:'😌'},
+      {key:'excited', emoji:'🤩'},
+      {key:'tired', emoji:'😴'},
+      {key:'stressed', emoji:'😫'},
+      {key:'neutral', emoji:'🙂'},
+    ];
+
+    // Color palette — premium, soft, calm
+    const MOOD_COLORS = {
+      happy: 'rgba(255,210,121,0.95)',
+      sad: 'rgba(129,161,224,0.95)',
+      angry: 'rgba(255,140,128,0.95)',
+      calm: 'rgba(162,219,205,0.95)',
+      excited: 'rgba(255,195,160,0.95)',
+      tired: 'rgba(194,180,255,0.95)',
+      stressed: 'rgba(255,160,196,0.95)',
+      neutral: 'rgba(220,230,240,0.95)'
+    };
+
+    // localStorage key
+    const STORAGE_KEY = 'vibeglow_moods_v1';
+
+    // state
+    let state = {
+      viewYear: null,
+      viewMonth: null, // 0-11
+      selectedDateISO: null, // 'YYYY-MM-DD'
+      moods: {}, // { 'YYYY-MM-DD': 'happy' }
+      activeMood: null, // key string
+      statsMode: 'weekly' // 'weekly' or 'monthly'
+    };
+
+    // DOM refs
+    const monthTitle = document.getElementById('monthTitle');
+    const calendarGrid = document.getElementById('calendarGrid');
+    const moodButtonsWrap = document.getElementById('moodButtons');
+    const tabWeekly = document.getElementById('tabWeekly');
+    const tabMonthly = document.getElementById('tabMonthly');
+    const statsList = document.getElementById('statsList');
+    const topMoodEl = document.getElementById('topMood');
+    const themeToggle = document.getElementById('themeToggle');
+
+    // init
+    (function init(){
+      // load from storage
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) try{ state.moods = JSON.parse(raw) }catch(e){state.moods={}};
+
+      const now = new Date();
+      state.viewYear = now.getFullYear();
+      state.viewMonth = now.getMonth();
+
+      renderMoodButtons();
+      renderCalendar();
+      attachUI();
+      updateStats();
+      syncThemeFromBody();
+    })();
+
+    // ---------- Helpers ----------
+    function toISO(d){
+      return d.toISOString().slice(0,10);
+    }
+    function pad(n){return n<10? '0'+n:''+n}
+    function dateToISOParts(year,month,day){return `${year}-${pad(month+1)}-${pad(day)}`}
+
+    function save(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.moods));
+    }
+
+    // ---------- Render Mood Buttons ----------
+    function renderMoodButtons(){
+      moodButtonsWrap.innerHTML = '';
+      EMOJIS.forEach(m=>{
+        const btn = document.createElement('button');
+        btn.className = 'mood-btn';
+        btn.title = m.key;
+        btn.innerText = m.emoji;
+        btn.dataset.key = m.key;
+        // set mood color as CSS variable
+        btn.style.setProperty('--gcolor', MOOD_COLORS[m.key]);
+        btn.addEventListener('click', ()=>{
+          setActiveMood(m.key);
+        });
+        moodButtonsWrap.appendChild(btn);
+      });
+    }
+
+    function setActiveMood(key){
+      state.activeMood = key;
+      // update UI active class
+      document.querySelectorAll('.mood-btn').forEach(b=>{
+        b.classList.toggle('active', b.dataset.key===key);
+        if(b.dataset.key===key){ b.style.boxShadow = `0 14px 40px ${MOOD_COLORS[key]}` }
+        else b.style.boxShadow = '';
+      });
+    }
+
+    // ---------- Calendar Render ----------
+    function renderCalendar(){
+      calendarGrid.innerHTML = '';
+      const year = state.viewYear; const month = state.viewMonth;
+      const first = new Date(year, month, 1);
+      const startDay = first.getDay(); // 0-6
+      const daysInMonth = new Date(year, month+1, 0).getDate();
+
+      monthTitle.textContent = `${first.toLocaleString(undefined,{month:'long'})} ${year}`;
+
+      // prev month empties
+      for(let i=0;i<startDay;i++){
+        const cell = document.createElement('div');
+        cell.className='date-cell empty card-dark';
+        calendarGrid.appendChild(cell);
+      }
+
+      for(let d=1;d<=daysInMonth;d++){
+        const iso = dateToISOParts(year, month, d);
+        const cell = document.createElement('div');
+        cell.className = 'date-cell card-dark';
+        cell.dataset.iso = iso;
+
+        const num = document.createElement('div');
+        num.className='num'; num.textContent = d;
+        cell.appendChild(num);
+
+        // if mood exists for date, show emoji bubble and glow
+        if(state.moods[iso]){
+          const moodKey = state.moods[iso];
+          const em = document.createElement('div');
+          em.className='emoji-bubble'; em.textContent = EMOJIS.find(x=>x.key===moodKey).emoji;
+          em.style.setProperty('--gcolor', MOOD_COLORS[moodKey]);
+          em.style.boxShadow = `0 8px 30px ${MOOD_COLORS[moodKey]}`;
+          cell.appendChild(em);
+          cell.classList.add('glow');
+          // hide number visually (but keep accessible for screen readers)
+          num.style.opacity = '0';
+        }
+
+        // selection styles
+        cell.addEventListener('click', ()=>onDateClick(cell, iso));
+
+        calendarGrid.appendChild(cell);
+      }
+
+      // subtle transition
+      calendarGrid.style.opacity = 0; setTimeout(()=>calendarGrid.style.opacity=1,10);
+    }
+
+    // ---------- Date & Mood Assignment Logic ----------
+    function onDateClick(cell, iso){
+      // mark selected
+      document.querySelectorAll('.date-cell').forEach(c=>c.classList.remove('selected'));
+      cell.classList.add('selected');
+      state.selectedDateISO = iso;
+
+      // show quick micro-feedback
+      cell.animate([{transform:'scale(1)'},{transform:'scale(0.98)'},{transform:'scale(1)'}],{duration:220,easing:'cubic-bezier(.2,.9,.2,1)'});
+
+      // if an active mood is chosen, apply immediately
+      if(state.activeMood){
+        applyMoodToDate(iso, state.activeMood);
+      }
+    }
+
+    function applyMoodToDate(iso, moodKey){
+      // assign
+      state.moods[iso]=moodKey;
+      save();
+      // re-render calendar cell only
+      const cell = document.querySelector(`.date-cell[data-iso='${iso}']`);
+      if(!cell) return;
+      // remove existing emoji bubble
+      const existing = cell.querySelector('.emoji-bubble'); if(existing) existing.remove();
+
+      // hide number
+      const num = cell.querySelector('.num'); if(num) num.style.opacity='0';
+
+      // add bubble
+      const em = document.createElement('div'); em.className='emoji-bubble';
+      em.textContent = EMOJIS.find(x=>x.key===moodKey).emoji;
+      em.style.boxShadow = `0 10px 40px ${MOOD_COLORS[moodKey]}`;
+      em.style.transition = 'transform .28s cubic-bezier(.2,.9,.2,1)';
+      em.style.transform = 'scale(.8)';
+      cell.appendChild(em);
+      setTimeout(()=>em.style.transform='scale(1)',20);
+
+      cell.classList.add('glow');
+      cell.style.setProperty('--gcolor', MOOD_COLORS[moodKey]);
+
+      // animate glow
+      cell.animate([{boxShadow:'0 0 0px rgba(0,0,0,0)'},{boxShadow:`0 18px 70px ${MOOD_COLORS[moodKey]}`},{boxShadow:`0 8px 30px ${MOOD_COLORS[moodKey]}`}],{duration:700,easing:'cubic-bezier(.2,.9,.2,1)'});
+
+      updateStats();
+    }
+
+    // ---------- Navigation & Reset ----------
+    document.getElementById('prevMonth').addEventListener('click', ()=>{
+      state.viewMonth -= 1; if(state.viewMonth<0){state.viewMonth=11; state.viewYear-=1}
+      renderCalendar(); updateStats();
+    });
+    document.getElementById('nextMonth').addEventListener('click', ()=>{
+      state.viewMonth += 1; if(state.viewMonth>11){state.viewMonth=0; state.viewYear+=1}
+      renderCalendar(); updateStats();
+    });
+    document.getElementById('resetToday').addEventListener('click', ()=>{
+      const t = new Date(); state.viewYear = t.getFullYear(); state.viewMonth = t.getMonth(); renderCalendar(); updateStats();
+    });
+
+    // ---------- Stats Calculation ----------
+    function updateStats(){
+      // generate stats depending on mode
+      if(state.statsMode === 'weekly'){
+        // weekly: current week (Sun-Sat) containing today's date
+        const today = new Date();
+        const start = new Date(today);
+        start.setDate(today.getDate() - today.getDay()); // Sunday
+        const days = [];
+        for(let i=0;i<7;i++){
+          const d = new Date(start); d.setDate(start.getDate()+i); days.push(toISO(d));
+        }
+        const counts = {}; EMOJIS.forEach(m=>counts[m.key]=0);
+        days.forEach(iso=>{ if(state.moods[iso]) counts[state.moods[iso]]++ });
+        renderStats(counts, days.length);
+      } else {
+        // monthly: use state.viewMonth and state.viewYear
+        const y = state.viewYear, m = state.viewMonth;
+        const daysInMonth = new Date(y,m+1,0).getDate();
+        const counts = {}; EMOJIS.forEach(mo=>counts[mo.key]=0);
+        for(let d=1;d<=daysInMonth;d++){ const iso = dateToISOParts(y,m,d); if(state.moods[iso]) counts[state.moods[iso]]++ }
+        renderStats(counts, daysInMonth);
+      }
+    }
+
+    function renderStats(counts, totalDays){
+      // compute percentages
+      const percent = {};
+      let topKey=null; let topVal=-1;
+      EMOJIS.forEach(m=>{
+        const c = counts[m.key] || 0;
+        percent[m.key] = Math.round((c / totalDays)*100);
+        if(c>topVal){ topVal=c; topKey=m.key }
+      });
+
+      // build list
+      statsList.innerHTML = '';
+      EMOJIS.forEach(m=>{
+        const item = document.createElement('div'); item.className='stat-item';
+        const left = document.createElement('div'); left.className='stat-label';
+        const sw = document.createElement('div'); sw.className='swatch'; sw.style.background = MOOD_COLORS[m.key];
+        const lab = document.createElement('div'); lab.textContent = m.emoji; lab.style.fontSize='16px';
+        left.appendChild(sw); left.appendChild(lab);
+
+        const right = document.createElement('div'); right.style.display='flex'; right.style.alignItems='center';
+        const prog = document.createElement('div'); prog.className='progress'; const bar = document.createElement('i');
+        bar.style.background = MOOD_COLORS[m.key]; bar.style.width = '0%';
+        prog.appendChild(bar);
+        const pct = document.createElement('div'); pct.style.minWidth='44px'; pct.style.textAlign='right'; pct.style.fontWeight='700'; pct.textContent='0%';
+
+        right.appendChild(prog); right.appendChild(pct);
+
+        item.appendChild(left); item.appendChild(right);
+        statsList.appendChild(item);
+
+        // animate fill and count-up
+        setTimeout(()=>{
+          // width
+          bar.style.transition = 'width 900ms cubic-bezier(.2,.9,.2,1)';
+          bar.style.width = percent[m.key] + '%';
+          // count up
+          animateCount(0, percent[m.key], 800, (v)=>{ pct.textContent = v + '%' });
+        }, 80);
+      });
+
+      // top mood
+      if(topKey){
+        topMoodEl.textContent = EMOJIS.find(x=>x.key===topKey).emoji + ' ' + Math.round((counts[topKey] / totalDays)*100) + '%';
+        topMoodEl.style.color = MOOD_COLORS[topKey];
+      } else { topMoodEl.textContent='—'; topMoodEl.style.color=''; }
+    }
+
+    function animateCount(from, to, duration, cb){
+      const start = performance.now();
+      function loop(now){
+        const t = Math.min(1, (now-start)/duration);
+        const v = Math.round(from + (to-from) * easeOutCubic(t));
+        cb(v);
+        if(t<1) requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+    // ---------- UI Attach ----------
+    function attachUI(){
+      // tab toggles
+      tabWeekly.addEventListener('click', ()=>{ state.statsMode='weekly'; tabWeekly.classList.add('active'); tabMonthly.classList.remove('active'); updateStats(); });
+      tabMonthly.addEventListener('click', ()=>{ state.statsMode='monthly'; tabMonthly.classList.add('active'); tabWeekly.classList.remove('active'); updateStats(); });
+
+      // theme toggle
+      themeToggle.addEventListener('click', ()=>{
+        const mode = themeToggle.dataset.mode === 'dark' ? 'light':'dark';
+        themeToggle.dataset.mode = mode; themeToggle.querySelector('.dot').textContent = mode==='dark'?'🌙':'☀️';
+        document.body.setAttribute('data-theme', mode);
+        // subtle highlight
+        themeToggle.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:300});
+      });
+
+      // export & clear
+      document.getElementById('exportBtn').addEventListener('click', ()=>{
+        const blob = new Blob([JSON.stringify(state.moods, null, 2)],{type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'vibeglow-moods.json'; a.click(); URL.revokeObjectURL(url);
+      });
+      document.getElementById('clearBtn').addEventListener('click', ()=>{
+        if(confirm('Clear all saved moods? This cannot be undone.')){
+          state.moods = {}; save(); renderCalendar(); updateStats();
+        }
+      });
+
+      // mood-assign on mood-button if date selected
+      moodButtonsWrap.addEventListener('click', (ev)=>{
+        const btn = ev.target.closest('.mood-btn'); if(!btn) return;
+        const key = btn.dataset.key; if(state.selectedDateISO){ applyMoodToDate(state.selectedDateISO, key); }
+      });
+
+      // keyboard left/right for month nav
+      document.addEventListener('keydown', (e)=>{
+        if(e.key === 'ArrowLeft') document.getElementById('prevMonth').click();
+        if(e.key === 'ArrowRight') document.getElementById('nextMonth').click();
+      });
+    }
+
+    function syncThemeFromBody(){
+      const mode = document.body.getAttribute('data-theme') || 'dark';
+      themeToggle.dataset.mode = mode; themeToggle.querySelector('.dot').textContent = mode==='dark'?'🌙':'☀️';
+    }
+
+    // ensure accessible/functional initial active mood
+    setActiveMood('happy');
+
+    // expose utilities for testing in console (optional)
+    window.VibeGlow = {state, renderCalendar, applyMoodToDate, save};
+  </script>
+</body>
+</html>
